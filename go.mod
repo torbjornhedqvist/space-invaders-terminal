@@ -1,4 +1,4 @@
-module github.com/torbjornhedqvist/space-invaders-bash
+module github.com/torbjornhedqvist/space-invaders-terminal
 
 go 1.24.1
 

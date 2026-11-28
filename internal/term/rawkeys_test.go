@@ -6,7 +6,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/input"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/input"
 )
 
 // run feeds chunks through a fresh filter and returns the forwarded bytes and

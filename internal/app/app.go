@@ -8,12 +8,12 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/bell"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/game"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/gfx"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/input"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/scorefile"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/term"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/bell"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/gfx"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/input"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/scorefile"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/term"
 )
 
 // Mode is the current screen.

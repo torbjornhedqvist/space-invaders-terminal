@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/game"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
 )
 
 type fake struct{ n int }

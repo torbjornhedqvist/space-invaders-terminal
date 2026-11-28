@@ -4,7 +4,7 @@ package bell
 import (
 	"time"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/game"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
 )
 
 // Beeper is anything that can ring the terminal bell (tcell.Screen does).

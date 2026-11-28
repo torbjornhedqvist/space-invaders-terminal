@@ -5,7 +5,7 @@ package term
 import (
 	"github.com/gdamore/tcell/v2"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/gfx"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/gfx"
 )
 
 func toColor(c gfx.Color) tcell.Color {

@@ -1,4 +1,4 @@
-# space-invaders-bash
+# space-invaders-terminal
 
 A terminal clone of the 1978 arcade game Space Invaders (Tomohiro Nishikado,
 Taito) for Linux terminals, written in Go with
@@ -17,7 +17,7 @@ Status: playable, under development.
 ## Install
 
 ```bash
-go install github.com/torbjornhedqvist/space-invaders-bash/cmd/space-invaders@latest
+go install github.com/torbjornhedqvist/space-invaders-terminal/cmd/space-invaders@latest
 space-invaders
 ```
 

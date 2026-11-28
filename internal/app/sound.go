@@ -1,8 +1,8 @@
 package app
 
 import (
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/audio"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/game"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/audio"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
 )
 
 // Sounder plays sound effects. *audio.Engine implements it.

@@ -6,7 +6,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/game"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
 )
 
 // Text draws a string at (x, y).

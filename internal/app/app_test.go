@@ -8,11 +8,11 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/audio"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/game"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/input"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/scorefile"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/term"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/audio"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/input"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/scorefile"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/term"
 )
 
 type clock struct{ t time.Time }

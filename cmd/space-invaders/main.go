@@ -10,11 +10,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/app"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/audio"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/gfx"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/scorefile"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/term"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/app"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/audio"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/gfx"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/scorefile"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/term"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".

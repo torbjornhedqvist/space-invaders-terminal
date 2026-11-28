@@ -3,9 +3,9 @@ package app
 import (
 	"github.com/gdamore/tcell/v2"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/game"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/gfx"
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/term"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/gfx"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/term"
 )
 
 // Render draws the current screen.

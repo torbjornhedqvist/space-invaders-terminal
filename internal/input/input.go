@@ -10,7 +10,7 @@ package input
 import (
 	"time"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/game"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
 )
 
 // HoldWindow is how long a key counts as held after its last event when the

@@ -1,6 +1,6 @@
 package gfx
 
-import "github.com/torbjornhedqvist/space-invaders-bash/internal/game"
+import "github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
 
 // Render draws the playfield of s into f with its top-left corner at pixel
 // (ox, oy), using tier t.

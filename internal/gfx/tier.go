@@ -1,6 +1,6 @@
 package gfx
 
-import "github.com/torbjornhedqvist/space-invaders-bash/internal/game"
+import "github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
 
 // Terminal size limits and HUD rows.
 const (

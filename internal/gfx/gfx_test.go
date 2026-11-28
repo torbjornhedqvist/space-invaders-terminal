@@ -3,7 +3,7 @@ package gfx
 import (
 	"testing"
 
-	"github.com/torbjornhedqvist/space-invaders-bash/internal/game"
+	"github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
 )
 
 func count(f *Frame) int {

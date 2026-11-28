@@ -1,6 +1,6 @@
 package gfx
 
-import "github.com/torbjornhedqvist/space-invaders-bash/internal/game"
+import "github.com/torbjornhedqvist/space-invaders-terminal/internal/game"
 
 // T4: scale 1, for terminals from 224 columns x 130 rows. The sprites are the
 // arcade-size shapes from package game.
