@@ -65,19 +65,53 @@ the game pauses itself if the terminal becomes too small.
 | Q | quit (asks for confirmation during play) |
 | Ctrl-C | quit immediately |
 
+### Smooth movement: exact and timed input
+
 Most terminals do not report key releases. Terminals that implement the
 [kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/)
 (Windows Terminal, including under WSL, kitty, WezTerm, foot, Alacritty,
 Ghostty, iTerm2) do, and the game then uses exact key state: the cannon moves
-while the key is held and stops when it is released. The top-right corner shows
-`input: exact` once this is active (after your first key press). In other
-terminals (GNOME Terminal, Konsole, xterm) it shows `input: timed`: a key counts
-as held for a short time after each auto-repeat event, and movement stutters
-briefly after the first press because of the operating system's keyboard repeat
-delay (shorten it in your OS keyboard settings to improve this).
+while the key is held and stops when it is released. The label above the
+playfield's right edge shows `input: exact` as soon as the terminal confirms
+this.
 
-`go run ./cmd/keyprobe` prints the raw bytes your terminal sends for keys; use
-it to check what your terminal supports.
+Other terminals (GNOME Terminal and other VTE-based terminals, Konsole, xterm)
+show `input: timed`, as do terminals behind tmux or screen. A key then counts
+as held for a short time after each key event, so holding a direction relies on
+the keyboard's auto-repeat. The cannon moves, pauses until auto-repeat starts
+(typically 500-660 ms), then moves smoothly. To make that pause almost
+disappear, shorten the auto-repeat delay:
+
+```bash
+xset q | grep -A1 "auto repeat"   # current delay and rate (X11 desktops)
+xset r rate 150 33                # first repeat after 150 ms, then 33 per second
+```
+
+`xset` changes last until you log out. To keep the setting, use the keyboard
+settings of your desktop (repeat delay) or run the command at session start.
+To undo it in the running session, set your previous values again (for
+example `xset r rate 500 33`), or use `xset r rate` for the X server's defaults.
+On a Wayland desktop `xset` has no effect; use the desktop's keyboard settings.
+
+Over SSH, the terminal on your own machine is the one that counts: playing on
+a remote machine from Windows Terminal gives exact input, as long as tmux or
+screen is not in between.
+
+### Checking your terminal
+
+`keyprobe` prints the raw bytes your terminal sends for each key:
+
+```bash
+go run ./cmd/keyprobe          # from a checkout, or:
+go install github.com/torbjornhedqvist/space-invaders-terminal/cmd/keyprobe@latest
+```
+
+Hold the Left arrow for a second, release it, then press `q`.
+
+- A first line `ESC[?…u` and releases shown as `…:3D`: the terminal supports
+  exact input.
+- Only `ESC[D` lines: timed input. The time between the first two lines is the
+  auto-repeat delay that `xset r rate` shortens.
 
 ## Sound
 
