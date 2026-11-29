@@ -47,8 +47,12 @@ go run ./cmd/space-invaders
 go build -o space-invaders ./cmd/space-invaders && ./space-invaders
 ```
 
-Needs a terminal of at least **120 x 50** characters and a font with the Unicode
-half-block characters (any modern monospace font). The sprites grow with the window in four steps (120x50, 120x66, 168x98, 224x130 and up). Resize the window at any time;
+Needs a terminal of at least **84 x 42** characters and a font with the Unicode
+half-block characters (any modern monospace font). The sprites grow with the
+window in four steps (84x42, 112x55, 168x81, 224x107 and up); larger windows
+centre the game. Only the part of the arcade screen the game uses is shown:
+the arcade's score area above the mystery ship and its lives area below the
+ground line are replaced by text rows. Resize the window at any time;
 the game pauses itself if the terminal becomes too small.
 
 ## Controls

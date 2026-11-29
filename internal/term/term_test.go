@@ -1,6 +1,7 @@
 package term
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
@@ -118,33 +119,59 @@ func TestNoColor(t *testing.T) {
 	}
 }
 
+func screenRow(s tcell.SimulationScreen, y, w int) string {
+	out := ""
+	for x := 0; x < w; x++ {
+		out += string(cellRune(s, x, y))
+	}
+	return out
+}
+
 func TestHUDAndOverlay(t *testing.T) {
 	s := sim(t, 120, 50)
 	st := game.New(500)
-	DrawHUD(s, 120, 50, st, false)
+	l := HUDLayout{Left: 18, Width: 84, ScoreRow: 46, StatusRow: 49}
+	DrawHUD(s, l, st, false)
 	Overlay(s, 120, 50, "TITLE", "", "line two")
 	s.Show()
-	row := func(y int) string {
-		out := ""
-		for x := 0; x < 120; x++ {
-			out += string(cellRune(s, x, y))
-		}
-		return out
+	score, status := []rune(screenRow(s, 46, 120)), []rune(screenRow(s, 49, 120))
+	if !contains(string(score), "HI-SCORE 000500") || !contains(string(status), "LIVES") || !contains(string(status), "pause") {
+		t.Fatalf("HUD rows wrong:\n%q\n%q", string(score), string(status))
 	}
-	if !contains(row(0), "HI-SCORE 000500") || !contains(row(49), "LIVES") || !contains(row(49), "pause") {
-		t.Fatalf("HUD rows wrong:\n%q\n%q", row(0), row(49))
-	}
-	found := false
-	for y := 0; y < 50; y++ {
-		if contains(row(y), "line two") {
-			found = true
+	// Everything stays within the playfield columns [18, 102).
+	for _, row := range [][]rune{score, status} {
+		for x, r := range row {
+			if r != ' ' && (x < l.Left || x >= l.Left+l.Width) {
+				t.Fatalf("HUD text outside the playfield at column %d: %q", x, string(row))
+			}
 		}
 	}
-	if !found {
+	if status[l.Left] != 'L' || status[l.Left+l.Width-1] != 't' {
+		t.Fatalf("lives must start at the left edge and the hint end at the right edge: %q", string(status))
+	}
+	// The score row is centred on the playfield.
+	first := strings.IndexFunc(string(score), func(r rune) bool { return r != ' ' })
+	last := strings.LastIndexFunc(string(score), func(r rune) bool { return r != ' ' })
+	if d := (first - l.Left) - (l.Left + l.Width - 1 - last); d < -1 || d > 1 {
+		t.Fatalf("score row not centred: margins differ by %d", d)
+	}
+	if !contains(screenRow(s, 24, 120)+screenRow(s, 25, 120)+screenRow(s, 23, 120), "line two") {
 		t.Fatal("overlay text missing")
 	}
-	DrawHUD(s, 120, 50, st, true) // ascii variant must not panic
+	DrawHUD(s, l, st, true) // ascii variant must not panic
 	Centered(s, 5, 3, "a much too long string", tcell.StyleDefault)
+}
+
+// When the playfield is too narrow for lives and hint together, the hint is
+// left out so the two never overlap.
+func TestHUDDropsHintWhenNarrow(t *testing.T) {
+	s := sim(t, 40, 10)
+	DrawHUD(s, HUDLayout{Left: 0, Width: 30, ScoreRow: 7, StatusRow: 9}, game.New(0), false)
+	s.Show()
+	row := screenRow(s, 9, 40)
+	if !contains(row, "LIVES") || contains(row, "pause") {
+		t.Fatalf("status row %q", row)
+	}
 }
 
 func contains(s, sub string) bool {

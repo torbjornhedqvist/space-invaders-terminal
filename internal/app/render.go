@@ -35,13 +35,20 @@ func (a *App) Render() {
 	if a.cfg.NoColor {
 		a.frame.ToMono()
 	}
-	term.DrawFrame(scr, a.frame, 1, a.cfg.ASCII)
-	term.DrawHUD(scr, cols, rows, a.state, a.cfg.ASCII)
+	term.DrawFrame(scr, a.frame, a.layout.Row0, a.cfg.ASCII)
+	l := a.layout
+	term.DrawHUD(scr, term.HUDLayout{
+		Left:      l.OX,
+		Width:     l.Tier.FieldW(),
+		ScoreRow:  l.ScoreRow,
+		StatusRow: l.StatusRow,
+	}, a.state, a.cfg.ASCII)
 	mode := "input: timed"
 	if a.keys.Exact() || (a.cfg.KeysExact != nil && a.cfg.KeysExact()) {
 		mode = "input: exact"
 	}
-	term.Text(scr, max(cols-len(mode)-1, 0), 0, mode, tcell.StyleDefault.Foreground(tcell.ColorGray))
+	right := l.OX + l.Tier.FieldW() // input label right-aligned with the playfield
+	term.Text(scr, max(right-len(mode), 0), l.LabelRow, mode, tcell.StyleDefault.Foreground(tcell.ColorGray))
 
 	switch a.mode {
 	case ModeTitle:
@@ -76,6 +83,6 @@ func (a *App) drawTitle(cols, rows int) {
 func (a *App) drawUFOScore(cols int) {
 	t := a.layout.Tier
 	x := a.layout.OX + t.X(a.state.UFO.X)
-	row := 1 + (a.layout.OY+t.Y(game.SaucerY))/2 + 2
+	row := a.layout.Row0 + (a.layout.OY+t.Y(game.SaucerY))/2 + 2
 	term.Text(&a.canvas, min(x, cols-4), row, num(a.state.UFO.Score), tcell.StyleDefault.Foreground(tcell.ColorRed).Bold(true))
 }

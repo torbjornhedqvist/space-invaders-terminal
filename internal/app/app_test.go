@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -483,5 +484,61 @@ func TestEventsAreDrainedAfterRunReturns(t *testing.T) {
 	case <-fini:
 	case <-time.After(2 * time.Second):
 		t.Fatal("Fini hung")
+	}
+}
+
+// The score row sits just below the green ground line and the status row at
+// the bottom, both within the playfield's columns; the input label is
+// right-aligned with the playfield. Checked in every sprite tier.
+func TestHUDFollowsPlayfieldInEveryTier(t *testing.T) {
+	for _, sz := range [][2]int{{84, 42}, {120, 50}, {200, 60}, {112, 55}, {170, 100}, {230, 135}} {
+		a, scr, _ := newApp(t, sz[0], sz[1], Config{Mute: true})
+		key(a, ' ') // play, so no overlay covers the rows
+		l := a.layout
+		left, right := l.OX, l.OX+l.Tier.FieldW()
+		cells, w, _ := scr.GetContents()
+		row := func(y int) []rune {
+			out := make([]rune, w)
+			for x := 0; x < w; x++ {
+				c := cells[y*w+x]
+				out[x] = ' '
+				if len(c.Runes) > 0 {
+					out[x] = c.Runes[0]
+				}
+			}
+			return out
+		}
+		ground, score, status := row(l.GroundRow()), row(l.GroundRow()+1), row(l.GroundRow()+2)
+		// Label, playfield, score and status form one block centred vertically.
+		if l.LabelRow != l.Row0-1 || l.StatusRow != l.GroundRow()+2 {
+			t.Errorf("%v: rows label %d field %d ground %d status %d not consecutive", sz, l.LabelRow, l.Row0, l.GroundRow(), l.StatusRow)
+		}
+		if above, below := l.LabelRow, sz[1]-1-l.StatusRow; above-below > 1 || below-above > 1 {
+			t.Errorf("%v: block not centred: %d rows above, %d below", sz, above, below)
+		}
+		if !strings.Contains(string(score), "HI-SCORE") {
+			t.Errorf("%v %s: score row is not just below the ground line: %q", sz, l.Tier.Name, string(score))
+		}
+		if !strings.ContainsRune(string(ground), '▄') && !strings.ContainsRune(string(ground), '▀') {
+			t.Errorf("%v: row %d is not the ground line", sz, l.GroundRow())
+		}
+		if !strings.Contains(string(status), "LIVES") || !strings.Contains(string(status), "quit") {
+			t.Errorf("%v: status row %q", sz, string(status))
+		}
+		for _, r := range [][]rune{score, status} {
+			for x, c := range r {
+				if c != ' ' && (x < left || x >= right) {
+					t.Errorf("%v %s: HUD text at column %d, outside the playfield [%d,%d)", sz, l.Tier.Name, x, left, right)
+					break
+				}
+			}
+		}
+		top := string(row(l.LabelRow))
+		if !strings.HasSuffix(strings.TrimRight(top, " "), "input: timed") || len([]rune(strings.TrimRight(top, " "))) != right {
+			t.Errorf("%v: input label must end at the playfield's right edge (column %d): %q", sz, right-1, strings.TrimRight(top, " "))
+		}
+		if strings.Contains(top, "SCORE") {
+			t.Errorf("%v: score must not be on the label row", sz)
+		}
 	}
 }

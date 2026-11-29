@@ -1,6 +1,6 @@
 package gfx
 
-// T3: scale 3/4, for terminals from 168 columns x 98 rows.
+// T3: scale 3/4, for terminals from 168 columns x 81 rows.
 var tierT3 = &Tier{Name: "T3", Num: 3, Den: 4, spr: &spriteSet{
 	invader: [3][2]Sprite{
 		{

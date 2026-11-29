@@ -65,7 +65,7 @@ func TestLayoutSizes(t *testing.T) {
 		cols, rows int
 		ok         bool
 	}{
-		{119, 50, false}, {120, 49, false}, {120, 50, true}, {200, 60, true}, {1000, 500, true},
+		{83, 42, false}, {84, 41, false}, {84, 42, true}, {120, 50, true}, {200, 60, true}, {1000, 500, true},
 	}
 	for _, c := range cases {
 		l, ok := Compute(c.cols, c.rows)
@@ -73,18 +73,37 @@ func TestLayoutSizes(t *testing.T) {
 			t.Errorf("%dx%d ok=%v want %v", c.cols, c.rows, ok, c.ok)
 			continue
 		}
-		if ok {
-			if l.OX < 0 || l.OY < 0 || l.OY%2 != 0 {
-				t.Errorf("%dx%d bad origin %d,%d", c.cols, c.rows, l.OX, l.OY)
-			}
-			if l.OX+l.Tier.FieldW() > l.PixW || l.OY+l.Tier.FieldH() > l.PixH {
-				t.Errorf("%dx%d field does not fit", c.cols, c.rows)
-			}
+		if !ok {
+			continue
+		}
+		tr := l.Tier
+		if l.OX < 0 || l.OX+tr.FieldW() > l.PixW {
+			t.Errorf("%dx%d: playfield columns do not fit", c.cols, c.rows)
+		}
+		// The visible band fills the frame exactly: ViewTop maps to frame row 0.
+		if l.OY+tr.Y(ViewTop) != 0 || l.OY+tr.Y(ViewBottom) > l.PixH || l.PixH != 2*tr.FieldRows() {
+			t.Errorf("%dx%d: view band %d..%d, frame height %d", c.cols, c.rows, l.OY+tr.Y(ViewTop), l.OY+tr.Y(ViewBottom), l.PixH)
+		}
+		// Label, playfield, score and status rows are consecutive and centred.
+		if l.Row0 != l.LabelRow+1 || l.ScoreRow != l.Row0+tr.FieldRows() || l.StatusRow != l.ScoreRow+1 {
+			t.Errorf("%dx%d: rows label %d field %d score %d status %d", c.cols, c.rows, l.LabelRow, l.Row0, l.ScoreRow, l.StatusRow)
+		}
+		if top, bottom := l.LabelRow, c.rows-1-l.StatusRow; top < 0 || bottom < 0 || top-bottom > 1 || bottom-top > 1 {
+			t.Errorf("%dx%d: block not centred (%d rows above, %d below)", c.cols, c.rows, top, bottom)
+		}
+		if l.GroundRow() != l.ScoreRow-1 {
+			t.Errorf("%dx%d: ground line on row %d, score row %d", c.cols, c.rows, l.GroundRow(), l.ScoreRow)
 		}
 	}
-	l, _ := Compute(120, 50)
-	if l.Tier.FieldW() != 84 || l.Tier.FieldH() != 96 || l.PixH != 96 {
-		t.Fatalf("T1 geometry: %dx%d pix %d", l.Tier.FieldW(), l.Tier.FieldH(), l.PixH)
+	// The minimum terminal is exactly the smallest tier plus the HUD rows.
+	if tierT1.FieldW() != MinCols || tierT1.FieldRows()+HUDRows != MinRows {
+		t.Fatalf("minimum %dx%d does not match T1 (%dx%d)", MinCols, MinRows, tierT1.FieldW(), tierT1.FieldRows()+HUDRows)
+	}
+	// Every tier's crop starts on a whole cell, so half blocks stay aligned.
+	for _, tr := range Tiers {
+		if tr.Y(ViewTop)%2 != 0 {
+			t.Errorf("%s: ViewTop maps to odd pixel row %d", tr.Name, tr.Y(ViewTop))
+		}
 	}
 }
 
@@ -157,13 +176,51 @@ func TestTierThresholds(t *testing.T) {
 		cols, rows int
 		want       string
 	}{
-		{120, 50, "T1"}, {120, 65, "T1"}, {120, 66, "T2"}, {167, 97, "T2"}, {167, 98, "T2"},
-		{168, 98, "T3"}, {223, 129, "T3"}, {224, 129, "T3"}, {224, 130, "T4"}, {500, 300, "T4"},
+		{84, 42, "T1"}, {120, 50, "T1"}, {111, 55, "T1"}, {112, 54, "T1"}, {112, 55, "T2"},
+		{167, 81, "T2"}, {168, 80, "T2"}, {168, 81, "T3"}, {223, 107, "T3"}, {224, 106, "T3"},
+		{224, 107, "T4"}, {500, 300, "T4"},
 	}
 	for _, c := range cases {
 		l, ok := Compute(c.cols, c.rows)
 		if !ok || l.Tier.Name != c.want {
-			t.Errorf("%dx%d: tier %v ok=%v, want %s", c.cols, c.rows, l.Tier, ok, c.want)
+			name := "none"
+			if l.Tier != nil {
+				name = l.Tier.Name
+			}
+			t.Errorf("%dx%d: tier %s ok=%v, want %s", c.cols, c.rows, name, ok, c.want)
+		}
+	}
+}
+
+// The view crops the logical rows above ViewTop and from ViewBottom down.
+// Long games in every tier must never draw there, or the crop would hide it.
+func TestNothingDrawnOutsideView(t *testing.T) {
+	for _, tr := range Tiers {
+		f := NewFrame(tr.FieldW(), tr.FieldH()) // the full, uncropped field
+		top, bottom := tr.Y(ViewTop), tr.Y(ViewBottom)
+		for seed := 0; seed < 2; seed++ {
+			s := game.New(0)
+			for i := 0; i < 9000; i++ {
+				s.Step(game.Input{Fire: true, Left: (i/97+seed)%3 == 0, Right: (i/89+seed)%3 == 1})
+				if s.Phase == game.PhaseGameOver {
+					s = game.New(0)
+				}
+				if i%3 != 0 { // every third frame: thousands of frames, fast enough under -race
+					continue
+				}
+				f.Clear()
+				Render(f, s, tr, 0, 0)
+				for y := 0; y < f.H; y++ {
+					if y >= top && y < bottom {
+						continue
+					}
+					for x := 0; x < f.W; x++ {
+						if f.At(x, y) != None {
+							t.Fatalf("%s: pixel drawn at row %d, outside the view %d..%d (tick %d)", tr.Name, y, top, bottom-1, s.Tick)
+						}
+					}
+				}
+			}
 		}
 	}
 }
@@ -220,7 +277,7 @@ func checkRect(t *testing.T, tier, what string, s Sprite) {
 }
 
 func TestRenderEveryTier(t *testing.T) {
-	sizes := [][2]int{{120, 50}, {112 + 8, 66}, {168, 98}, {230, 135}}
+	sizes := [][2]int{{84, 42}, {112, 55}, {168, 81}, {230, 135}}
 	for _, sz := range sizes {
 		l, ok := Compute(sz[0], sz[1])
 		if !ok {

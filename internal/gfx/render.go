@@ -8,7 +8,7 @@ func Render(f *Frame, s *game.State, t *Tier, ox, oy int) {
 	sp := t.spr
 
 	// Ground line.
-	gy := oy + t.Y(239)
+	gy := oy + t.Y(GroundY)
 	for x := 0; x < t.FieldW(); x++ {
 		f.Set(ox+x, gy, colGreen)
 	}

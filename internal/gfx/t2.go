@@ -1,6 +1,6 @@
 package gfx
 
-// T2: scale 1/2, for terminals from 112 columns x 66 rows.
+// T2: scale 1/2, for terminals from 112 columns x 55 rows.
 var tierT2 = &Tier{Name: "T2", Num: 1, Den: 2, spr: &spriteSet{
 	invader: [3][2]Sprite{
 		{{".####.", "######", "#.##.#", ".#..#."}, {".####.", "######", "#.##.#", "#....#"}},
