@@ -98,3 +98,63 @@ the bottom).
 - **Mystery ship speed:** the saucer shares the squiggly bomb's object handler, so it
   moves 2 px every 3 ticks (about 4.6 s to cross the screen), not 2 px per tick.
   This one is arcade-faithful (`SaucerStepTicks = 3`).
+
+## Sound (feature 001-sound)
+
+### How the arcade makes sound
+
+The arcade has no sound chip and no sampled audio. Each effect is a separate
+analog circuit on the sound board, switched on and off by single bits on two
+output ports. The program only decides *when* a sound plays; how it sounds is
+entirely in the hardware. Port bits as used by the code (source addresses as
+above):
+
+| Port | Bit | Effect | When the code sets it | Source |
+|---|---|---|---|---|
+| 3 | 0x01 | Mystery ship | re-triggered every pass while the ship is on screen and not hit (the comment suspects the re-trigger causes the warble) | 1804-1812 |
+| 3 | 0x02 | Player shot | held on for as long as the player's shot is active | 172C-173B |
+| 3 | 0x04 | Player hit | when the cannon is hit | 0844-0846 |
+| 3 | 0x08 | Invader hit | when an invader is destroyed (not in demo mode) | 0A67-0A69 |
+| 3 | 0x10 | Extra ship | when the extra ship is awarded, for a timer of 0xFF passes | 0972-0979, 17AA-17B1 |
+| 5 | 0x01-0x08 | Fleet march, four tones | one bit at a time, rotating 1 -> 2 -> 4 -> 8 -> 1 | 1792-17A5 |
+| 5 | 0x10 | Mystery ship hit | at the start of the ship's explosion | 074B-0753 |
+| 5 | 0x20 | (cocktail-cabinet screen flip, not a sound) | | 031D |
+
+The **fleet march has its own timer**, independent of the rack's movement: a
+countdown reloaded from a delay table chosen by the number of invaders left
+(first entry whose count is at or below the actual number):
+
+| Invaders >= | 50 | 43 | 36 | 28 | 22 | 17 | 13 | 10 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ticks per note | 52 | 46 | 39 | 34 | 28 | 24 | 21 | 19 | 16 | 14 | 13 | 12 | 11 | 9 | 7 | 5 |
+
+(tables at 1A11 and 1A21). The source notes that 52 ticks is "almost in sync"
+with the 55-tick sweep of a full rack, so the march and the steps drift apart
+slightly. Each tone is held for 4 ticks (`fleetSndHold`).
+
+### What the clone does
+
+The clone cannot reuse any of this: there is no analog circuit to drive. Every
+effect is **synthesised in code** (`internal/audio/effects.go`) from square,
+pulse, triangle and noise waveforms with sweeps and envelopes, by ear, to
+resemble the arcade's sounds. No recordings are used. The trigger points follow
+the arcade where it was practical:
+
+| Effect | Arcade | Clone | Same? |
+|---|---|---|---|
+| Fleet march | own timer from the delay table above | one note per completed rack sweep (`EvFleetStep`) | **No**, see below |
+| Player shot | held while the shot flies | fixed 130 ms "pew" when the shot is fired | Trigger yes, length no |
+| Invader hit | on each kill | on each kill (110 ms) | Yes |
+| Player hit | on the hit | on the hit, 1.6 s explosion (lengthened after play-testing) | Yes |
+| Mystery ship | while on screen and not hit | loop while flying, stops when hit or gone | Yes |
+| Mystery ship hit | start of its explosion | when it is hit (450 ms) | Yes |
+| Extra ship | when awarded | when awarded (four rising notes) | Yes |
+
+**Known deviation, fleet march tempo.** The clone plays a march note each time
+the rack completes a sweep, which takes as many ticks as there are invaders.
+That matches the arcade with a full rack (55 vs 52 ticks) but drifts as the rack
+thins out. With 10 invaders the clone plays a note every 10 ticks (arcade: 19),
+and with one invader it plays one every tick (arcade: 5), so the end of a wave
+sounds up to five times faster than the original, and each 90 ms note is cut
+off by the next one (march notes replace each other). Driving the march from the arcade's delay table would fix this; it
+is not done yet.

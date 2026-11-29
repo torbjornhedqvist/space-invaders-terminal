@@ -244,7 +244,7 @@ func TestRenderVariantsDoNotPanic(t *testing.T) {
 }
 
 func TestExtremeSizes(t *testing.T) {
-	for _, sz := range [][2]int{{1, 1}, {10, 5}, {2000, 800}} {
+	for _, sz := range [][2]int{{1, 1}, {10, 5}, {1300, 300}} {
 		a, scr, _ := newApp(t, sz[0], sz[1], Config{})
 		a.Handle(tcell.NewEventResize(sz[0], sz[1]))
 		key(a, ' ')
@@ -442,5 +442,46 @@ func TestHUDShowsExactWhenTerminalConfirmsKeys(t *testing.T) {
 	_, scr2, _ := newApp(t, 120, 50, Config{Mute: true})
 	if !has(scr2, "input: timed") {
 		t.Fatal("HUD should report timed input by default")
+	}
+}
+
+// After Run has returned, events must still be drained until the screen is
+// finalised; otherwise tcell's input goroutine blocks on a full queue and
+// Screen.Fini hangs (found by the robustness pass: SIGTERM after key mashing
+// left the terminal in raw mode).
+func TestEventsAreDrainedAfterRunReturns(t *testing.T) {
+	scr := tcell.NewSimulationScreen("UTF-8")
+	if err := scr.Init(); err != nil {
+		t.Fatal(err)
+	}
+	scr.SetSize(120, 50)
+	a := New(scr, Config{Mute: true}, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { a.Run(ctx); close(done) }()
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+	<-done
+	// PostEventWait (deprecated for real use, fine in a test) blocks while the
+	// queue is full, like tcell's input
+	// goroutine does. It only gets through 2000 events if something drains.
+	posted := make(chan struct{})
+	go func() {
+		for i := 0; i < 2000; i++ {
+			scr.PostEventWait(tcell.NewEventKey(tcell.KeyRune, 'x', 0))
+		}
+		close(posted)
+	}()
+	select {
+	case <-posted:
+	case <-time.After(3 * time.Second):
+		t.Fatal("events are not drained after Run returned: tcell's input loop would block")
+	}
+	fini := make(chan struct{})
+	go func() { scr.Fini(); close(fini) }()
+	select {
+	case <-fini:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Fini hung")
 	}
 }

@@ -297,3 +297,19 @@ func TestStalledPlayerIsRestarted(t *testing.T) {
 		t.Fatalf("alive=%v reason=%q", e.Alive(), e.Reason())
 	}
 }
+
+type panicSink struct{ fakeSink }
+
+func (p *panicSink) Write([]byte) (int, error) { panic("sink exploded") }
+
+// A panic on the writer goroutine must not crash the program: sound fails
+// and the game falls back to the bell.
+func TestEngineRecoversFromPanic(t *testing.T) {
+	e := NewEngine(Options{Volume: 100, Sink: &panicSink{}})
+	defer e.Close()
+	e.Trigger(Shot)
+	waitFor(t, "failure after panic", func() bool { return !e.Alive() })
+	if !strings.Contains(e.Reason(), "internal error: sink exploded") {
+		t.Fatalf("reason %q", e.Reason())
+	}
+}

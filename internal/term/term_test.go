@@ -155,3 +155,68 @@ func contains(s, sub string) bool {
 	}
 	return false
 }
+
+func TestBuffer(t *testing.T) {
+	var b Buffer
+	b.Resize(4, 2)
+	if w, h := b.Size(); w != 4 || h != 2 {
+		t.Fatalf("size %dx%d", w, h)
+	}
+	st := tcell.StyleDefault.Bold(true)
+	b.SetContent(1, 1, 'x', nil, st)
+	b.SetContent(-1, 0, 'y', nil, st) // ignored
+	b.SetContent(4, 0, 'y', nil, st)  // ignored
+	if r, s := b.At(1, 1); r != 'x' || s != st {
+		t.Fatalf("At(1,1) = %q", r)
+	}
+	if r, _ := b.At(9, 9); r != ' ' {
+		t.Fatal("outside must read as blank")
+	}
+	scr := sim(t, 4, 2)
+	b.Flush(scr)
+	scr.Show()
+	if cellRune(scr, 1, 1) != 'x' || cellRune(scr, 0, 0) != ' ' {
+		t.Fatal("flush did not copy the cells")
+	}
+	b.Clear()
+	if r, _ := b.At(1, 1); r != ' ' {
+		t.Fatal("clear failed")
+	}
+	b.Resize(1<<20, -3)
+	if w, h := b.Size(); w != MaxBufferDim || h != 0 {
+		t.Fatalf("clamp: %dx%d", w, h)
+	}
+}
+
+type countCanvas struct{ n int }
+
+func (c *countCanvas) SetContent(int, int, rune, []rune, tcell.Style) { c.n++ }
+
+func TestBufferFlushesOnlyChanges(t *testing.T) {
+	var b Buffer
+	b.Resize(10, 5)
+	c := &countCanvas{}
+	b.Flush(c)
+	if c.n != 50 {
+		t.Fatalf("first flush wrote %d cells, want all 50", c.n)
+	}
+	c.n = 0
+	b.Clear()
+	b.SetContent(3, 2, 'x', nil, tcell.StyleDefault)
+	b.Flush(c)
+	if c.n != 1 {
+		t.Fatalf("flush after one change wrote %d cells", c.n)
+	}
+	c.n = 0
+	b.Clear()
+	b.SetContent(3, 2, 'x', nil, tcell.StyleDefault)
+	b.Flush(c)
+	if c.n != 0 {
+		t.Fatalf("identical frame wrote %d cells", c.n)
+	}
+	b.Invalidate()
+	b.Flush(c)
+	if c.n != 50 {
+		t.Fatalf("after Invalidate wrote %d cells", c.n)
+	}
+}

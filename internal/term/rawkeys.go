@@ -160,14 +160,54 @@ func (f *kittyFilter) handle(seq []byte) bool {
 type teeTty struct {
 	tcell.Tty
 	filter kittyFilter
+	bypass atomic.Bool // set if the filter ever failed: pass input through untouched
+}
+
+// safeFilter runs the filter. It runs on tcell's input goroutine, where a
+// panic would end the program without restoring the terminal, so a failure
+// switches filtering off for good and the bytes pass through unchanged (the
+// game then falls back to timed input).
+func (t *teeTty) safeFilter(b []byte) (out []byte) {
+	defer func() {
+		if recover() != nil {
+			t.bypass.Store(true)
+			t.filter.active.Store(false)
+			out = b
+		}
+	}()
+	return t.filter.Filter(b)
+}
+
+// asciiOnly removes every byte >= 0x80 from b, in place.
+//
+// tcell v2.13.10 loops forever on invalid input: when its decoder meets a byte
+// that is invalid in the locale's encoding (any stray non-UTF-8 byte in a
+// UTF-8 locale), it consumes nothing and retries the same byte, so input stops
+// and Screen.Fini never returns. The game has no text entry and every control
+// it uses is ASCII, so dropping non-ASCII bytes loses nothing and makes that
+// impossible in any locale.
+func asciiOnly(b []byte) []byte {
+	out := b[:0]
+	for _, c := range b {
+		if c < 0x80 {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // Read implements io.Reader.
 func (t *teeTty) Read(p []byte) (int, error) {
 	for {
 		n, err := t.Tty.Read(p)
+		if n > 0 && t.bypass.Load() {
+			if out := asciiOnly(p[:n]); len(out) > 0 || err != nil {
+				return len(out), err
+			}
+			continue
+		}
 		if n > 0 {
-			out := t.filter.Filter(p[:n])
+			out := asciiOnly(t.safeFilter(p[:n]))
 			if len(out) > 0 {
 				return copy(p, out), err
 			}

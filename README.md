@@ -16,6 +16,24 @@ Status: playable, under development.
 
 ## Install
 
+**Ready-made binary** (Linux x86-64 or ARM64, no Go needed): download the
+archive for your machine from the
+[releases page](https://github.com/torbjornhedqvist/space-invaders-terminal/releases),
+check it and unpack it:
+
+```bash
+version=v0.1.0
+arch=amd64        # or arm64 (uname -m: x86_64 -> amd64, aarch64 -> arm64)
+base=https://github.com/torbjornhedqvist/space-invaders-terminal/releases/download/$version
+curl -LO "$base/space-invaders-$version-linux-$arch.tar.gz"
+curl -LO "$base/SHA256SUMS"
+sha256sum --ignore-missing -c SHA256SUMS
+tar -xzf "space-invaders-$version-linux-$arch.tar.gz"
+./space-invaders-$version-linux-$arch/space-invaders
+```
+
+**With Go** (1.24 or newer):
+
 ```bash
 go install github.com/torbjornhedqvist/space-invaders-terminal/cmd/space-invaders@latest
 space-invaders
@@ -111,6 +129,33 @@ go test -race -cover ./...
 `internal/game` holds the deterministic rules and does not import any terminal
 or graphics package; see `docs/arcade-notes.md` for the arcade constants it uses
 and where they come from.
+
+**Releasing:** push a tag such as `v0.2.0`
+(`git tag -a v0.2.0 -m "space-invaders v0.2.0" && git push origin v0.2.0`). The
+release workflow runs the checks, builds the archives with
+`scripts/build-release.sh` (which can also be run locally) and publishes them
+as a GitHub release.
+
+`go build -tags robustcheck ./cmd/space-invaders` builds a test binary in which
+`SPACE_INVADERS_TEST_PANIC=1` makes the game panic shortly after start-up, to
+check that the terminal is restored. Normal builds do not contain this hook.
+
+## Performance
+
+Measured on an Intel i7-1185G7 (WSL2), in a pseudo-terminal, while firing
+continuously. The game renders at about 34 frames per second and sends only
+the screen cells that changed.
+
+| Situation | Terminal | CPU (one core) | Output to terminal |
+|---|---|---|---|
+| Title screen or paused | 120x50 | 0 % | none |
+| Paused, sound on | 200x60 | 0.3 % | none |
+| Playing | 120x50 | 3.4 % | 7.4 KiB/s |
+| Playing | 200x60 | 4.6 % | 7.5 KiB/s |
+| Playing, largest sprites | 230x135 | 9.1 % | 22 KiB/s |
+| Playing, sound on | 200x60 | 4.5 % + 0.2 % for `pacat` | 7.5 KiB/s |
+
+The output rate is low enough for play over SSH.
 
 ## Licence
 

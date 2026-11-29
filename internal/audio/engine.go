@@ -3,6 +3,7 @@ package audio
 import (
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"sync"
 	"sync/atomic"
@@ -247,6 +248,15 @@ func (e *Engine) recoverFrom(why string) bool {
 	return true
 }
 
+// recoverPanic turns a panic on one of the engine's goroutines into a sound
+// failure. An unrecovered panic there would end the program without
+// restoring the terminal; this way the game carries on with the bell.
+func (e *Engine) recoverPanic() {
+	if r := recover(); r != nil {
+		e.fail(fmt.Sprintf("internal error: %v", r))
+	}
+}
+
 // Restarts reports how many times the player has been restarted recently.
 func (e *Engine) Restarts() int {
 	e.mu.Lock()
@@ -268,6 +278,7 @@ func (e *Engine) Close() {
 // plays it keeps about leadMs of audio ahead of the wall clock.
 func (e *Engine) run() {
 	defer e.wg.Done()
+	defer e.recoverPanic()
 	samples := make([]int16, chunkSamples)
 	bytes := make([]byte, 2*chunkSamples)
 	lead := SampleRate * leadMs / 1000
@@ -317,6 +328,7 @@ func (e *Engine) run() {
 // the blocked write returns.
 func (e *Engine) watchdog() {
 	defer e.wg.Done()
+	defer e.recoverPanic()
 	t := time.NewTicker(stallTimeout / 5)
 	defer t.Stop()
 	for {

@@ -16,7 +16,7 @@ func toColor(c gfx.Color) tcell.Color {
 // DrawFrame writes f to the screen starting at cell row row0. Each cell shows
 // two vertically stacked pixels using half-block characters, or plain ASCII
 // when ascii is true. tcell only sends the cells that changed.
-func DrawFrame(s tcell.Screen, f *gfx.Frame, row0 int, ascii bool) {
+func DrawFrame(s Canvas, f *gfx.Frame, row0 int, ascii bool) {
 	for cy := 0; cy < f.H/2; cy++ {
 		for cx := 0; cx < f.W; cx++ {
 			top, bot := f.At(cx, 2*cy), f.At(cx, 2*cy+1)

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -17,8 +18,21 @@ import (
 	"github.com/torbjornhedqvist/space-invaders-terminal/internal/term"
 )
 
-// version is set at build time with -ldflags "-X main.version=...".
+// version is set at build time with -ldflags "-X main.version=..." (release
+// builds). Otherwise versionString falls back to the module version that
+// `go install ...@v0.1.0` records in the binary.
 var version = "dev"
+
+// versionString returns the version to report.
+func versionString() string {
+	if version != "dev" {
+		return version
+	}
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		return bi.Main.Version
+	}
+	return version
+}
 
 func main() {
 	os.Exit(run())
@@ -39,7 +53,7 @@ func run() (code int) {
 	}
 	flag.Parse()
 	if *showVer {
-		fmt.Println("space-invaders", version)
+		fmt.Println("space-invaders", versionString())
 		return 0
 	}
 
@@ -101,9 +115,18 @@ func run() (code int) {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT)
 	defer stop()
 
-	app.New(scr, cfg, nil).Run(ctx)
+	a := app.New(scr, cfg, nil)
+	if testHook != nil { // only set in builds with -tags robustcheck
+		testHook()
+	}
+	a.Run(ctx)
 	return 0
 }
+
+// testHook runs after the terminal is set up, just before the main loop. It
+// is nil in normal builds; robustcheck.go sets it to verify that the
+// terminal is restored after a panic.
+var testHook func()
 
 // soundTest plays every effect once so the sounds can be judged and tuned.
 func soundTest(volume int) int {

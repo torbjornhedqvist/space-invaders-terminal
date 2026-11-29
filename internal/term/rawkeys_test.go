@@ -194,3 +194,47 @@ func TestKeysSupported(t *testing.T) {
 		t.Fatal("supported after the reply")
 	}
 }
+
+// A panic in the filter (it runs on tcell's input goroutine) must not crash
+// the program: input passes through unchanged from then on.
+func TestFilterPanicFallsBackToPassThrough(t *testing.T) {
+	seq := "\x1b[1;1:3D"
+	ft := &fakeTty{reads: [][]byte{[]byte(seq), []byte("\x1b[1;1:3D")}}
+	tee := &teeTty{Tty: ft}
+	tee.filter.active.Store(true)
+	tee.filter.emit = func(RawKey) { panic("boom") }
+	buf := make([]byte, 32)
+	n, err := tee.Read(buf)
+	if err != nil || string(buf[:n]) != seq {
+		t.Fatalf("after panic got %q err=%v, want the raw bytes", buf[:n], err)
+	}
+	if !tee.bypass.Load() || tee.filter.active.Load() {
+		t.Fatal("filter should be bypassed and exact mode off")
+	}
+	n, _ = tee.Read(buf)
+	if string(buf[:n]) != seq {
+		t.Fatalf("bypass read %q", buf[:n])
+	}
+}
+
+// tcell v2.13.10 spins forever on a byte that is invalid in the locale's
+// encoding (found by the robustness pass with "\xcbI"), so non-ASCII bytes
+// never reach it.
+func TestNonASCIIBytesAreDropped(t *testing.T) {
+	ft := &fakeTty{reads: [][]byte{[]byte("\xcbI\x80\xc3\xa9p\xff")}}
+	tee := &teeTty{Tty: ft}
+	tee.filter.emit = func(RawKey) {}
+	buf := make([]byte, 32)
+	n, err := tee.Read(buf)
+	if err != nil || string(buf[:n]) != "Ip" {
+		t.Fatalf("got %q err=%v, want \"Ip\"", buf[:n], err)
+	}
+	// Also in bypass mode, and a read that is all non-ASCII is skipped.
+	ft2 := &fakeTty{reads: [][]byte{[]byte("\xcb\xcb"), []byte("a\x80b")}}
+	tee2 := &teeTty{Tty: ft2}
+	tee2.bypass.Store(true)
+	n, err = tee2.Read(buf)
+	if err != nil || string(buf[:n]) != "ab" {
+		t.Fatalf("bypass: got %q err=%v", buf[:n], err)
+	}
+}

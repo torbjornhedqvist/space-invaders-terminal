@@ -10,7 +10,7 @@ import (
 )
 
 // Text draws a string at (x, y).
-func Text(s tcell.Screen, x, y int, str string, style tcell.Style) {
+func Text(s Canvas, x, y int, str string, style tcell.Style) {
 	for _, r := range str {
 		s.SetContent(x, y, r, nil, style)
 		x++
@@ -18,14 +18,14 @@ func Text(s tcell.Screen, x, y int, str string, style tcell.Style) {
 }
 
 // Centered draws str centred on row y of a screen cols wide.
-func Centered(s tcell.Screen, cols, y int, str string, style tcell.Style) {
+func Centered(s Canvas, cols, y int, str string, style tcell.Style) {
 	n := len([]rune(str))
 	Text(s, max((cols-n)/2, 0), y, str, style)
 }
 
 // DrawHUD draws the score row at the top (row 0) and the status row at the
 // bottom (row rows-1).
-func DrawHUD(s tcell.Screen, cols, rows int, st *game.State, ascii bool) {
+func DrawHUD(s Canvas, cols, rows int, st *game.State, ascii bool) {
 	base := tcell.StyleDefault
 	top := fmt.Sprintf("SCORE %06d      HI-SCORE %06d      WAVE %d", st.Score, st.HiScore, st.Wave)
 	Centered(s, cols, 0, top, base.Bold(true))
@@ -43,7 +43,7 @@ func DrawHUD(s tcell.Screen, cols, rows int, st *game.State, ascii bool) {
 }
 
 // Overlay draws a boxed multi-line message in the middle of the screen.
-func Overlay(s tcell.Screen, cols, rows int, lines ...string) {
+func Overlay(s Canvas, cols, rows int, lines ...string) {
 	w := 0
 	for _, l := range lines {
 		w = max(w, len([]rune(l)))

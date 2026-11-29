@@ -11,11 +11,18 @@ import (
 // Render draws the current screen.
 func (a *App) Render() {
 	cols, rows := a.scr.Size()
-	a.scr.Clear()
-	defer a.scr.Show()
+	if cw, ch := a.canvas.Size(); cw != min(cols, term.MaxBufferDim) || ch != min(rows, term.MaxBufferDim) {
+		a.canvas.Resize(cols, rows)
+	}
+	a.canvas.Clear()
+	defer func() {
+		a.canvas.Flush(a.scr)
+		a.scr.Show()
+	}()
+	scr := &a.canvas // everything below draws off-screen
 
 	if !a.fits {
-		term.Overlay(a.scr, cols, rows,
+		term.Overlay(scr, cols, rows,
 			"TERMINAL TOO SMALL",
 			"need "+dims(gfx.MinCols, gfx.MinRows)+", have "+dims(cols, rows),
 			"enlarge the window to continue",
@@ -28,23 +35,23 @@ func (a *App) Render() {
 	if a.cfg.NoColor {
 		a.frame.ToMono()
 	}
-	term.DrawFrame(a.scr, a.frame, 1, a.cfg.ASCII)
-	term.DrawHUD(a.scr, cols, rows, a.state, a.cfg.ASCII)
+	term.DrawFrame(scr, a.frame, 1, a.cfg.ASCII)
+	term.DrawHUD(scr, cols, rows, a.state, a.cfg.ASCII)
 	mode := "input: timed"
 	if a.keys.Exact() || (a.cfg.KeysExact != nil && a.cfg.KeysExact()) {
 		mode = "input: exact"
 	}
-	term.Text(a.scr, max(cols-len(mode)-1, 0), 0, mode, tcell.StyleDefault.Foreground(tcell.ColorGray))
+	term.Text(scr, max(cols-len(mode)-1, 0), 0, mode, tcell.StyleDefault.Foreground(tcell.ColorGray))
 
 	switch a.mode {
 	case ModeTitle:
 		a.drawTitle(cols, rows)
 	case ModePaused:
-		term.Overlay(a.scr, cols, rows, "PAUSED", "", "P or SPACE to resume", "Q to quit")
+		term.Overlay(scr, cols, rows, "PAUSED", "", "P or SPACE to resume", "Q to quit")
 	case ModeConfirmQuit:
-		term.Overlay(a.scr, cols, rows, "QUIT?", "", "Y = quit    N = keep playing")
+		term.Overlay(scr, cols, rows, "QUIT?", "", "Y = quit    N = keep playing")
 	case ModeGameOver:
-		term.Overlay(a.scr, cols, rows,
+		term.Overlay(scr, cols, rows,
 			"GAME OVER", "",
 			"score "+num(a.state.Score)+"   high "+num(a.state.HiScore), "",
 			"SPACE to play again    Q to quit")
@@ -55,7 +62,7 @@ func (a *App) Render() {
 }
 
 func (a *App) drawTitle(cols, rows int) {
-	term.Overlay(a.scr, cols, rows,
+	term.Overlay(&a.canvas, cols, rows,
 		"S P A C E   I N V A D E R S", "",
 		"MYSTERY SHIP   = 50 - 300", "",
 		"SQUID          = 30", "CRAB           = 20", "OCTOPUS        = 10", "",
@@ -70,5 +77,5 @@ func (a *App) drawUFOScore(cols int) {
 	t := a.layout.Tier
 	x := a.layout.OX + t.X(a.state.UFO.X)
 	row := 1 + (a.layout.OY+t.Y(game.SaucerY))/2 + 2
-	term.Text(a.scr, min(x, cols-4), row, num(a.state.UFO.Score), tcell.StyleDefault.Foreground(tcell.ColorRed).Bold(true))
+	term.Text(&a.canvas, min(x, cols-4), row, num(a.state.UFO.Score), tcell.StyleDefault.Foreground(tcell.ColorRed).Bold(true))
 }

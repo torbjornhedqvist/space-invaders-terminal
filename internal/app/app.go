@@ -67,6 +67,7 @@ type App struct {
 	layout gfx.Layout
 	fits   bool
 	frame  *gfx.Frame
+	canvas term.Buffer // off-screen frame, see term.Buffer
 	quit   bool
 
 	last     time.Time // time of the last processed tick boundary
@@ -106,6 +107,7 @@ func (a *App) resize() {
 	cols, rows := a.scr.Size()
 	a.layout, a.fits = gfx.Compute(cols, rows)
 	a.frame = gfx.NewFrame(a.layout.PixW, a.layout.PixH)
+	a.canvas.Resize(cols, rows)
 }
 
 // HandleRaw records a real key transition.
@@ -119,6 +121,7 @@ func (a *App) Handle(ev tcell.Event) {
 	case *tcell.EventResize:
 		a.resize()
 		a.scr.Sync()
+		a.canvas.Invalidate()
 		a.last = a.now()
 	case *tcell.EventKey:
 		a.handleKey(term.Decode(ev))
@@ -246,6 +249,13 @@ func (a *App) tick(at time.Time) {
 // Run is the main loop. It returns when the user quits or ctx is cancelled.
 func (a *App) Run(ctx context.Context) {
 	events := make(chan tcell.Event, 16)
+	done := make(chan struct{})
+	defer close(done)
+	// The forwarder keeps polling after Run has returned, dropping events,
+	// until the screen is finalised (PollEvent then returns nil). tcell's input
+	// goroutine blocks once its event queue is full, and while it is blocked
+	// Screen.Fini never returns, so the terminal would not be restored if keys
+	// were still arriving when the game stopped.
 	go func() {
 		for {
 			ev := a.scr.PollEvent()
@@ -254,8 +264,7 @@ func (a *App) Run(ctx context.Context) {
 			}
 			select {
 			case events <- ev:
-			case <-ctx.Done():
-				return
+			case <-done:
 			}
 		}
 	}()
