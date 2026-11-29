@@ -33,6 +33,7 @@ func (s *State) stepPlaying(in Input) {
 	if s.Phase != PhasePlaying {
 		return
 	}
+	s.stepMarch()
 	if s.fireDelay > 0 {
 		s.fireDelay--
 	}
@@ -64,6 +65,23 @@ func (s *State) stepDying() {
 	s.rollSkip = true
 	s.fireDelay = FireDelay
 	s.Phase = PhasePlaying
+}
+
+// stepMarch runs the fleet march timer. It only runs during normal play: the
+// arcade skips it while the player is exploding and stops it when no invaders
+// are left. Each note reloads the delay for the current number of invaders.
+func (s *State) stepMarch() {
+	if s.Rack.Alive == 0 {
+		return
+	}
+	s.marchTimer--
+	if s.marchTimer > 0 {
+		return
+	}
+	s.marchTimer = MarchDelay(s.Rack.Alive)
+	s.emit(EvFleetStep, 0)
+	s.events[len(s.events)-1].N = s.fleetSteps
+	s.fleetSteps++
 }
 
 // gameOver ends the game immediately (invaders landed).

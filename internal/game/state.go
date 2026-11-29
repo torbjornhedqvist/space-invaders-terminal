@@ -33,14 +33,14 @@ const (
 	EvExtraLife
 	EvInvaded // invaders reached the player's row
 	EvGameOver
-	EvFleetStep // the rack completed a sweep and moved; Event.N counts steps
+	EvFleetStep // a fleet march note is due (arcade timer); Event.N counts notes
 )
 
 // Event is a tick-level notification, used for sound and tests.
 type Event struct {
 	Kind   EventKind
 	Points int
-	N      int // EvFleetStep: running step counter (the march note is N mod 4)
+	N      int // EvFleetStep: running note counter (the march tone is N mod 4)
 }
 
 // Invader is one member of the rack. X, Y is the origin of its 16x8 drawing
@@ -174,6 +174,7 @@ type State struct {
 
 	saucerTimer    int
 	fleetSteps     int
+	marchTimer     int // ticks until the next fleet march note
 	saucerPtr      int
 	shotCount      int
 	saucerFromLeft bool
@@ -232,6 +233,7 @@ func (s *State) startWave() {
 	}
 	s.Bombs = [3]Bomb{}
 	s.rollSkip = true
+	s.marchTimer = MarchDelay(s.Rack.Alive)
 	s.Explode = s.Explode[:0]
 	s.fireDelay = FireDelay
 	s.Phase = PhasePlaying

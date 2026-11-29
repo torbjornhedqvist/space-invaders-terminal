@@ -485,22 +485,97 @@ func TestSaucerSpeedIsTwoPixelsPerThreeTicks(t *testing.T) {
 	}
 }
 
-func TestFleetStepEventOncePerSweep(t *testing.T) {
-	s := quiet()
-	var steps []int
-	for i := 0; i < 55*3+10; i++ {
+// fleetNotes steps the game and returns the ticks at which march notes fell.
+func fleetNotes(s *State, ticks int) (at []int, n []int) {
+	for i := 1; i <= ticks; i++ {
 		for _, e := range s.Step(idle()) {
 			if e.Kind == EvFleetStep {
-				steps = append(steps, e.N)
+				at = append(at, i)
+				n = append(n, e.N)
 			}
 		}
 	}
-	if len(steps) != 3 {
-		t.Fatalf("got %d fleet steps in 3 sweeps: %v", len(steps), steps)
-	}
-	for i, n := range steps {
-		if n != i {
-			t.Fatalf("counter %v", steps)
+	return at, n
+}
+
+func TestMarchDelayTable(t *testing.T) {
+	cases := map[int]int{55: 52, 50: 52, 49: 46, 43: 46, 36: 39, 28: 34, 22: 28, 17: 24,
+		13: 21, 10: 19, 9: 16, 8: 16, 7: 14, 6: 13, 5: 12, 4: 11, 3: 9, 2: 7, 1: 5, 0: 0}
+	for alive, want := range cases {
+		if got := MarchDelay(alive); got != want {
+			t.Errorf("MarchDelay(%d) = %d, want %d", alive, got, want)
 		}
+	}
+}
+
+// The march runs on the arcade's own timer, not on the rack sweep: 52 ticks
+// per note with a full rack.
+func TestMarchFollowsArcadeTimerWithFullRack(t *testing.T) {
+	at, n := fleetNotes(quiet(), 52*3)
+	if len(at) != 3 || at[0] != 52 || at[1] != 104 || at[2] != 156 {
+		t.Fatalf("notes at ticks %v, want [52 104 156]", at)
+	}
+	for i := range n {
+		if n[i] != i {
+			t.Fatalf("note counter %v", n)
+		}
+	}
+}
+
+// With one invader left the arcade plays a note every 5 ticks, although the
+// rack itself then moves every tick.
+func TestMarchWithOneInvader(t *testing.T) {
+	s := quiet()
+	for r := 0; r < RackRows; r++ {
+		for c := 0; c < RackCols; c++ {
+			s.Rack.Cells[r][c].Alive = r == 2 && c == 5
+		}
+	}
+	s.Rack.Alive = 1
+	s.marchTimer = MarchDelay(1)
+	at, _ := fleetNotes(s, 20)
+	if len(at) != 4 || at[1]-at[0] != 5 || at[3]-at[2] != 5 {
+		t.Fatalf("notes at %v, want every 5 ticks", at)
+	}
+}
+
+// The delay for the next note uses the invader count when the note plays.
+func TestMarchSpeedsUpAsInvadersDie(t *testing.T) {
+	s := quiet()
+	at, _ := fleetNotes(s, 52)
+	if len(at) != 1 {
+		t.Fatalf("first note at %v", at)
+	}
+	killed := 0
+	for r := 0; r < RackRows && s.Rack.Alive > 10; r++ {
+		for c := 0; c < RackCols && s.Rack.Alive > 10; c++ {
+			s.Rack.Cells[r][c].Alive = false
+			s.Rack.Alive--
+			killed++
+		}
+	}
+	// The pending note still uses the delay chosen at 55 invaders (52 ticks);
+	// the one after that uses the 10-invader delay (19 ticks).
+	at, _ = fleetNotes(s, 52+19)
+	if len(at) != 2 || at[0] != 52 || at[1]-at[0] != 19 {
+		t.Fatalf("notes at %v after killing %d, want gaps 52 then 19", at, killed)
+	}
+}
+
+func TestNoMarchWhileDyingOrClear(t *testing.T) {
+	s := quiet()
+	s.hitPlayer()
+	if at, _ := fleetNotes(s, DeathTicks-1); len(at) != 0 {
+		t.Fatalf("march played during the explosion at %v", at)
+	}
+	s2 := quiet()
+	for r := 0; r < RackRows; r++ {
+		for c := 0; c < RackCols; c++ {
+			s2.Rack.Cells[r][c].Alive = false
+		}
+	}
+	s2.Rack.Alive = 0
+	if at, _ := fleetNotes(s2, WaveClearTicks-1); len(at) != 0 {
+		t.Fatalf("march played with no invaders at %v", at)
 	}
 }

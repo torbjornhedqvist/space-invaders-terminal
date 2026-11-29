@@ -142,7 +142,7 @@ the arcade where it was practical:
 
 | Effect | Arcade | Clone | Same? |
 |---|---|---|---|
-| Fleet march | own timer from the delay table above | one note per completed rack sweep (`EvFleetStep`) | **No**, see below |
+| Fleet march | own timer from the delay table above | the same timer and table (`game.MarchDelay`, emits `EvFleetStep`); paused while the cannon explodes, off when no invaders are left | Yes |
 | Player shot | held while the shot flies | fixed 130 ms "pew" when the shot is fired | Trigger yes, length no |
 | Invader hit | on each kill | on each kill (110 ms) | Yes |
 | Player hit | on the hit | on the hit, 1.6 s explosion (lengthened after play-testing) | Yes |
@@ -150,11 +150,9 @@ the arcade where it was practical:
 | Mystery ship hit | start of its explosion | when it is hit (450 ms) | Yes |
 | Extra ship | when awarded | when awarded (four rising notes) | Yes |
 
-**Known deviation, fleet march tempo.** The clone plays a march note each time
-the rack completes a sweep, which takes as many ticks as there are invaders.
-That matches the arcade with a full rack (55 vs 52 ticks) but drifts as the rack
-thins out. With 10 invaders the clone plays a note every 10 ticks (arcade: 19),
-and with one invader it plays one every tick (arcade: 5), so the end of a wave
-sounds up to five times faster than the original, and each 90 ms note is cut
-off by the next one (march notes replace each other). Driving the march from the arcade's delay table would fix this; it
-is not done yet.
+**Fleet march tempo (fixed 2026-11-29).** The first version played a march
+note each time the rack completed a sweep. That matched the arcade with a full
+rack (55 vs 52 ticks) but was up to five times too fast near the end of a wave
+(one invader: a note every tick instead of every 5). The march now uses the
+arcade's timer and table above. The synthesised notes are 90 ms; at the fastest
+rate (5 ticks, 83 ms) the next note cuts the last 7 ms of the previous one.

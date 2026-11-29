@@ -154,5 +154,25 @@ func InvaderType(row int) int {
 	return Squid
 }
 
+// Fleet march timing (arcade tables at 1A11 and 1A21). The march has its own
+// timer, independent of the rack's movement: after each note it waits the
+// delay of the first entry whose invader count is at or below the number of
+// invaders left.
+var (
+	marchAliens = []int{50, 43, 36, 28, 22, 17, 13, 10, 8, 7, 6, 5, 4, 3, 2, 1}
+	marchDelay  = []int{52, 46, 39, 34, 28, 24, 21, 19, 16, 14, 13, 12, 11, 9, 7, 5}
+)
+
+// MarchDelay returns the ticks between two fleet march notes for the given
+// number of invaders left. It is 0 when none are left (no march).
+func MarchDelay(alive int) int {
+	for i, n := range marchAliens {
+		if alive >= n {
+			return marchDelay[i]
+		}
+	}
+	return 0
+}
+
 // WaveClearTicks is the pause between clearing a wave and the next rack.
 const WaveClearTicks = 90

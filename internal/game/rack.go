@@ -42,8 +42,6 @@ func (s *State) moveRef() {
 	r.RefY += r.DY
 	r.DY = 0
 	r.Frame ^= 1
-	s.events = append(s.events, Event{Kind: EvFleetStep, N: s.fleetSteps})
-	s.fleetSteps++
 }
 
 // rackBump reverses the rack and schedules a drop when a living invader
