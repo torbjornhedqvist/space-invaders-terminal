@@ -37,6 +37,9 @@ type Config struct {
 	// RawKeys carries real key transitions from terminals that report them
 	// (may be nil).
 	RawKeys <-chan term.RawKey
+	// KeysExact reports whether the terminal confirmed exact key reporting
+	// (may be nil).
+	KeysExact func() bool
 	// Sound plays the effects; nil means no audio (the bell is used instead).
 	Sound Sounder
 	// SoundHint is shown on the title screen when no audio player was found.

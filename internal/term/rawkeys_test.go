@@ -13,7 +13,8 @@ import (
 // the emitted key transitions.
 func run(active bool, chunks ...string) (string, []RawKey) {
 	var got []RawKey
-	f := kittyFilter{active: active, emit: func(k RawKey) { got = append(got, k) }}
+	f := kittyFilter{emit: func(k RawKey) { got = append(got, k) }}
+	f.active.Store(active)
 	out := ""
 	for _, c := range chunks {
 		out += string(f.Filter([]byte(c)))
@@ -97,7 +98,8 @@ func TestLoneEscapeIsNotHeldWithoutKitty(t *testing.T) {
 		t.Fatalf("lone ESC held back: %q", out)
 	}
 	// With kitty active a partial sequence is held until completed.
-	f := kittyFilter{active: true, emit: func(RawKey) {}}
+	f := kittyFilter{emit: func(RawKey) {}}
+	f.active.Store(true)
 	if got := f.Filter([]byte("\x1b[")); len(got) != 0 {
 		t.Fatalf("partial sequence leaked: %q", got)
 	}
@@ -139,6 +141,7 @@ func TestTeeTtyReadFiltersAndSkipsEmptyReads(t *testing.T) {
 	ft := &fakeTty{reads: [][]byte{[]byte("\x1b[1;1:3D"), []byte("ab")}, err: errors.New("eof")}
 	tee := &teeTty{Tty: ft}
 	tee.filter.emit = func(k RawKey) { got = append(got, k) }
+	tee.filter.active.Store(true) // the terminal confirmed the protocol earlier
 	buf := make([]byte, 32)
 	n, err := tee.Read(buf)
 	if err != nil || string(buf[:n]) != "ab" {
@@ -159,5 +162,35 @@ func TestKeysEnableDisable(t *testing.T) {
 	k.Disable()
 	if string(ft.wrote) != kittyEnable+kittyDisable {
 		t.Fatalf("wrote %q", ft.wrote)
+	}
+}
+
+// Without the terminal's confirmation, presses must not be reported: a legacy
+// terminal never sends the matching release, so the key would stick.
+func TestNoTransitionsBeforeProtocolConfirmed(t *testing.T) {
+	out, keys := run(false, "\x1b[D", "\x1b[100u", "\x1bOD")
+	if len(keys) != 0 {
+		t.Fatalf("emitted %+v without a kitty reply", keys)
+	}
+	if out != "\x1b[D\x1b[100u\x1bOD" {
+		t.Fatalf("input altered: %q", out)
+	}
+	// The reply switches reporting on for everything that follows.
+	_, keys = run(false, "\x1b[?11u", "\x1b[D")
+	if len(keys) != 1 || !keys[0].Down {
+		t.Fatalf("after reply: %+v", keys)
+	}
+}
+
+func TestKeysSupported(t *testing.T) {
+	tee := &teeTty{Tty: &fakeTty{}}
+	tee.filter.emit = func(RawKey) {}
+	k := &Keys{tty: tee}
+	if k.Supported() {
+		t.Fatal("not supported before the reply")
+	}
+	tee.filter.Filter([]byte("\x1b[?11u"))
+	if !k.Supported() {
+		t.Fatal("supported after the reply")
 	}
 }

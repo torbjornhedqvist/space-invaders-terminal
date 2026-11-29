@@ -94,6 +94,7 @@ func run() (code int) {
 		Mute:          *mute,
 		HighScorePath: scorefile.DefaultPath(),
 		RawKeys:       rawKeys,
+		KeysExact:     keys.Supported,
 		Sound:         sound,
 		SoundHint:     soundHint,
 	}

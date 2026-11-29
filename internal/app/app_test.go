@@ -433,3 +433,14 @@ func TestGameOverDoesNotCutTheFinalExplosion(t *testing.T) {
 		t.Fatal("game over must not silence the explosion")
 	}
 }
+
+func TestHUDShowsExactWhenTerminalConfirmsKeys(t *testing.T) {
+	_, scr, _ := newApp(t, 120, 50, Config{Mute: true, KeysExact: func() bool { return true }})
+	if !has(scr, "input: exact") {
+		t.Fatal("HUD should report exact input as soon as the terminal confirms it")
+	}
+	_, scr2, _ := newApp(t, 120, 50, Config{Mute: true})
+	if !has(scr2, "input: timed") {
+		t.Fatal("HUD should report timed input by default")
+	}
+}

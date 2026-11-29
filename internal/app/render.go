@@ -31,7 +31,7 @@ func (a *App) Render() {
 	term.DrawFrame(a.scr, a.frame, 1, a.cfg.ASCII)
 	term.DrawHUD(a.scr, cols, rows, a.state, a.cfg.ASCII)
 	mode := "input: timed"
-	if a.keys.Exact() {
+	if a.keys.Exact() || (a.cfg.KeysExact != nil && a.cfg.KeysExact()) {
 		mode = "input: exact"
 	}
 	term.Text(a.scr, max(cols-len(mode)-1, 0), 0, mode, tcell.StyleDefault.Foreground(tcell.ColorGray))

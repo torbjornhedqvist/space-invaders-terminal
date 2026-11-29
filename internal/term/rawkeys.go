@@ -3,6 +3,7 @@ package term
 import (
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/gdamore/tcell/v2"
 
@@ -51,8 +52,8 @@ const maxPending = 64
 // would normally see (key presses keep their ordinary encoding).
 type kittyFilter struct {
 	pending []byte
-	state   int // 0 idle, 1 after ESC, 2 inside CSI
-	active  bool
+	state   int         // 0 idle, 1 after ESC, 2 inside CSI
+	active  atomic.Bool // the terminal confirmed the kitty keyboard protocol
 	emit    func(RawKey)
 }
 
@@ -101,7 +102,7 @@ func (f *kittyFilter) Filter(b []byte) []byte {
 	}
 	// Without kitty support a lone ESC (the Escape key) must reach tcell now;
 	// with it, Escape arrives as a complete CSI sequence, so holding is safe.
-	if !f.active && len(f.pending) > 0 {
+	if !f.active.Load() && len(f.pending) > 0 {
 		out = append(out, f.pending...)
 		f.pending, f.state = f.pending[:0], 0
 	}
@@ -116,7 +117,7 @@ func (f *kittyFilter) handle(seq []byte) bool {
 
 	// Reply to our flag query: ESC [ ? flags u.
 	if final == 'u' && strings.HasPrefix(body, "?") {
-		f.active = true
+		f.active.Store(true)
 		return false
 	}
 	if strings.ContainsAny(body, "?<=>") {
@@ -145,7 +146,9 @@ func (f *kittyFilter) handle(seq []byte) bool {
 			}
 		}
 	}
-	if mapped {
+	// Only report transitions once the terminal has confirmed the protocol:
+	// without it a press never gets a matching release.
+	if mapped && f.active.Load() {
 		f.emit(RawKey{Key: key, Down: event != evRelease})
 	}
 	// Presses are forwarded unchanged; repeats and releases are consumed so
@@ -187,6 +190,10 @@ func (k *Keys) Enable() { _, _ = k.tty.Write([]byte(kittyEnable)) }
 
 // Disable restores the keyboard mode. Call before the screen is finalised.
 func (k *Keys) Disable() { _, _ = k.tty.Write([]byte(kittyDisable)) }
+
+// Supported reports whether the terminal answered the kitty keyboard query,
+// i.e. whether exact key press/release tracking is available.
+func (k *Keys) Supported() bool { return k.tty.filter.active.Load() }
 
 // NewScreen opens the terminal. The returned channel carries raw key
 // transitions (nothing arrives on terminals without kitty keyboard support).
