@@ -4,8 +4,9 @@
 #   scripts/build-release.sh v0.1.0
 #
 # Produces space-invaders-<version>-linux-<arch>.tar.gz for amd64 and arm64
-# (each with the binary, README.md and LICENSE) and SHA256SUMS. Used by the
-# release workflow; it can be run locally to check the result.
+# (each with the binary, README.md, LICENSE and the README's screenshot) and
+# SHA256SUMS. Used by the release workflow; it can be run locally to check
+# the result.
 set -euo pipefail
 
 version="${1:?usage: $0 <version, e.g. v0.1.0>}"
@@ -27,6 +28,8 @@ for arch in amd64 arm64; do
 		-ldflags "-s -w -X main.version=${version}" \
 		-o "${stage}/space-invaders" ./cmd/space-invaders
 	cp README.md LICENSE "$stage/"
+	mkdir -p "$stage/docs"
+	cp docs/screenshot.png "$stage/docs/" # the README embeds it
 	tar -C dist -czf "dist/${name}.tar.gz" --owner=0 --group=0 --numeric-owner "$name"
 	rm -rf "$stage"
 done

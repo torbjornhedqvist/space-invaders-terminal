@@ -24,7 +24,7 @@ archive for your machine from the
 check it and unpack it:
 
 ```bash
-version=v0.2.0
+version=v0.2.1
 arch=amd64        # or arm64 (uname -m: x86_64 -> amd64, aarch64 -> arm64)
 base=https://github.com/torbjornhedqvist/space-invaders-terminal/releases/download/$version
 curl -LO "$base/space-invaders-$version-linux-$arch.tar.gz"
