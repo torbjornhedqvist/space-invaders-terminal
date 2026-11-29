@@ -6,6 +6,8 @@ Taito) for Linux terminals, written in Go with
 affiliated with or endorsed by Taito. Space Invaders is a trademark of Taito
 Corporation.
 
+![The game in a terminal: the mystery ship at the top, five rows of invaders, a falling bomb, four partly destroyed shields and the player's cannon above the green ground line, with score, high score, wave, lives and key hints below it](docs/screenshot.png)
+
 The full-size (1:1) sprites in `internal/game/sprites.go`, also used for
 collision detection, reproduce the arcade's original bitmaps; they were decoded
 from the annotated disassembly listed in `docs/arcade-notes.md`. The smaller
