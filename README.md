@@ -24,7 +24,7 @@ archive for your machine from the
 check it and unpack it:
 
 ```bash
-version=v0.2.1
+version=v0.2.2
 arch=amd64        # or arm64 (uname -m: x86_64 -> amd64, aarch64 -> arm64)
 base=https://github.com/torbjornhedqvist/space-invaders-terminal/releases/download/$version
 curl -LO "$base/space-invaders-$version-linux-$arch.tar.gz"
@@ -82,18 +82,39 @@ show `input: timed`, as do terminals behind tmux or screen. A key then counts
 as held for a short time after each key event, so holding a direction relies on
 the keyboard's auto-repeat. The cannon moves, pauses until auto-repeat starts
 (typically 500-660 ms), then moves smoothly. To make that pause almost
-disappear, shorten the auto-repeat delay:
+disappear, shorten the auto-repeat delay while you play.
+
+**The easy way (X11 desktops):** start the game through
+[`scripts/space-invaders-smooth`](scripts/space-invaders-smooth). It saves the
+current auto-repeat settings, sets a 150 ms delay, runs the game with your
+options, and restores the settings when the game ends, also after Ctrl-C,
+SIGTERM or closing the terminal window:
 
 ```bash
-xset q | grep -A1 "auto repeat"   # current delay and rate (X11 desktops)
+scripts/space-invaders-smooth --mute      # from a checkout
+./space-invaders-smooth                   # from an unpacked release archive
+```
+
+It also switches auto-repeat on for the game if it was off, as some remote
+desktops (for example Citrix sessions) do, and off again afterwards.
+`SI_REPEAT_DELAY` and `SI_REPEAT_RATE` change the values; without an X11
+display or `xset` it just starts the game. To use it from anywhere, copy it
+next to the `space-invaders` binary or into a directory on your `PATH`.
+
+**By hand:**
+
+```bash
+xset q | grep -A1 "auto repeat"   # current state, delay and rate
+xset r on                         # needed if auto-repeat is off
 xset r rate 150 33                # first repeat after 150 ms, then 33 per second
 ```
 
-`xset` changes last until you log out. To keep the setting, use the keyboard
-settings of your desktop (repeat delay) or run the command at session start.
-To undo it in the running session, set your previous values again (for
-example `xset r rate 500 33`), or use `xset r rate` for the X server's defaults.
-On a Wayland desktop `xset` has no effect; use the desktop's keyboard settings.
+`xset` changes last until you log out. To undo them in the running session,
+set your previous values again (for example `xset r rate 500 33`, plus
+`xset -r` if auto-repeat was off), or use `xset r rate` for the X server's
+defaults. To keep a short delay permanently, use your desktop's keyboard
+settings. On a Wayland desktop `xset` has no effect; use the desktop's
+keyboard settings.
 
 Over SSH, the terminal on your own machine is the one that counts: playing on
 a remote machine from Windows Terminal gives exact input, as long as tmux or

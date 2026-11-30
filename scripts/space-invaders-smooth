@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# space-invaders-smooth - run space-invaders with a short keyboard
+# auto-repeat delay, and restore the previous settings afterwards.
+#
+# For terminals without the kitty keyboard protocol (GNOME Terminal and other
+# VTE-based terminals, Konsole, xterm, ...), where the game shows
+# "input: timed": holding a direction then relies on auto-repeat, and the
+# usual 500-660 ms delay before the first repeat makes the cannon stop
+# briefly after the first key press. This script shortens that delay with
+# xset for as long as the game runs.
+#
+# Usage: space-invaders-smooth [space-invaders options...]
+#
+# Environment:
+#   SI_REPEAT_DELAY   delay before the first repeat, ms (default 150)
+#   SI_REPEAT_RATE    repeats per second (default 33)
+#   SPACE_INVADERS    path of the game binary (default: next to this script,
+#                     otherwise space-invaders on PATH)
+#
+# Only X11 sessions are changed (xset must be installed and reach the
+# display); otherwise the game is started unchanged. Auto-repeat is also
+# switched on if it was off (some remote-desktop setups switch it off) and
+# switched off again afterwards. Settings are restored when the game exits,
+# including after Ctrl-C, SIGTERM and closing the terminal window.
+set -u
+
+delay=${SI_REPEAT_DELAY:-150}
+rate=${SI_REPEAT_RATE:-33}
+case "$delay$rate" in
+*[!0-9]* | "")
+	echo "space-invaders-smooth: SI_REPEAT_DELAY and SI_REPEAT_RATE must be numbers" >&2
+	exit 2
+	;;
+esac
+
+# Find the game: SPACE_INVADERS, then next to this script, then PATH.
+game=${SPACE_INVADERS:-}
+if [ -z "$game" ]; then
+	here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+	if [ -x "$here/space-invaders" ]; then
+		game=$here/space-invaders
+	else
+		game=$(command -v space-invaders || true)
+	fi
+fi
+if [ -z "$game" ] || [ ! -x "$game" ]; then
+	echo "space-invaders-smooth: space-invaders not found (set SPACE_INVADERS or add it to PATH)" >&2
+	exit 127
+fi
+
+# No X11 display or no xset (e.g. Wayland, SSH without X forwarding): just run the game.
+if ! command -v xset >/dev/null 2>&1 || ! state=$(xset q 2>/dev/null); then
+	exec "$game" "$@"
+fi
+
+old_repeat=$(awk '/auto repeat:/ {print $3; exit}' <<<"$state")
+old_delay=$(awk '/auto repeat delay:/ {print $4; exit}' <<<"$state")
+old_rate=$(awk '/auto repeat delay:/ {print $7; exit}' <<<"$state")
+if [ -z "$old_repeat" ] || [ -z "$old_delay" ] || [ -z "$old_rate" ]; then
+	echo "space-invaders-smooth: could not read the current settings from xset q; starting the game unchanged" >&2
+	exec "$game" "$@"
+fi
+
+restored=
+restore() {
+	[ -n "$restored" ] && return
+	restored=1
+	xset r rate "$old_delay" "$old_rate" 2>/dev/null
+	if [ "$old_repeat" = off ]; then
+		xset -r 2>/dev/null
+	fi
+}
+trap restore EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+xset r on
+xset r rate "$delay" "$rate"
+
+# Not exec: the restore must run after the game exits.
+"$game" "$@"
