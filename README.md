@@ -34,6 +34,11 @@ tar -xzf "space-invaders-$version-linux-$arch.tar.gz"
 ./space-invaders-$version-linux-$arch/space-invaders
 ```
 
+The archive also contains `space-invaders-smooth`, a launcher for smoother
+movement in terminals that show `input: timed` (see
+[Smooth movement](#smooth-movement-exact-and-timed-input)):
+`./space-invaders-$version-linux-$arch/space-invaders-smooth`.
+
 **With Go** (1.24 or newer):
 
 ```bash
@@ -91,8 +96,20 @@ options, and restores the settings when the game ends, also after Ctrl-C,
 SIGTERM or closing the terminal window:
 
 ```bash
-scripts/space-invaders-smooth --mute      # from a checkout
-./space-invaders-smooth                   # from an unpacked release archive
+scripts/space-invaders-smooth --mute                                   # from a checkout
+./space-invaders-v0.2.2-linux-amd64/space-invaders-smooth --mute       # from an unpacked release archive
+```
+
+`go install` installs only the game, not the launcher. To use the launcher
+with a `go install`ed game, download it next to the game:
+
+```bash
+version=v0.2.2
+bin=$(go env GOBIN); bin=${bin:-$(go env GOPATH)/bin}
+curl -L -o "$bin/space-invaders-smooth" \
+  "https://raw.githubusercontent.com/torbjornhedqvist/space-invaders-terminal/$version/scripts/space-invaders-smooth"
+chmod +x "$bin/space-invaders-smooth"
+"$bin/space-invaders-smooth"
 ```
 
 It also switches auto-repeat on for the game if it was off, as some remote
