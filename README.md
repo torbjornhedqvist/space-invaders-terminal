@@ -24,7 +24,7 @@ archive for your machine from the
 check it and unpack it:
 
 ```bash
-version=v0.2.2
+version=v0.3.0
 arch=amd64        # or arm64 (uname -m: x86_64 -> amd64, aarch64 -> arm64)
 base=https://github.com/torbjornhedqvist/space-invaders-terminal/releases/download/$version
 curl -LO "$base/space-invaders-$version-linux-$arch.tar.gz"
@@ -99,14 +99,14 @@ SIGTERM or closing the terminal window:
 
 ```bash
 scripts/space-invaders-smooth --mute                                   # from a checkout
-./space-invaders-v0.2.2-linux-amd64/space-invaders-smooth --mute       # from an unpacked release archive
+./space-invaders-v0.3.0-linux-amd64/space-invaders-smooth --mute       # from an unpacked release archive
 ```
 
 `go install` installs only the game, not the launcher. To use the launcher
 with a `go install`ed game, download it next to the game:
 
 ```bash
-version=v0.2.2
+version=v0.3.0
 bin=$(go env GOBIN); bin=${bin:-$(go env GOPATH)/bin}
 curl -L -o "$bin/space-invaders-smooth" \
   "https://raw.githubusercontent.com/torbjornhedqvist/space-invaders-terminal/$version/scripts/space-invaders-smooth"
