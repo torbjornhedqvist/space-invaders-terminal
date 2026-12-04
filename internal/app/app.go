@@ -44,6 +44,8 @@ type Config struct {
 	Sound Sounder
 	// SoundHint is shown on the title screen when no audio player was found.
 	SoundHint string
+	// Tuning holds the game speeds. The zero value means the original speeds.
+	Tuning game.Tuning
 }
 
 const (
@@ -79,11 +81,14 @@ func New(scr tcell.Screen, cfg Config, now func() time.Time) *App {
 	if now == nil {
 		now = time.Now
 	}
+	if cfg.Tuning == (game.Tuning{}) {
+		cfg.Tuning = game.DefaultTuning()
+	}
 	a := &App{cfg: cfg, scr: scr, now: now, mode: ModeTitle}
 	a.bell = bell.New(scr, cfg.Mute, now)
 	a.snd = cfg.Sound
 	a.hi = scorefile.Load(cfg.HighScorePath)
-	a.state = game.New(a.hi)
+	a.state = game.NewWithTuning(a.hi, a.cfg.Tuning)
 	a.resize()
 	return a
 }
@@ -188,7 +193,7 @@ func (a *App) handleKey(act term.Action) {
 }
 
 func (a *App) newGame() {
-	a.state = game.New(a.hi)
+	a.state = game.NewWithTuning(a.hi, a.cfg.Tuning)
 	a.keys.Reset()
 	a.mode = ModePlaying
 	a.last = a.now()

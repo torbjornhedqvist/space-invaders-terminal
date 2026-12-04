@@ -4,7 +4,7 @@ func (s *State) stepUFO() {
 	u := &s.UFO
 	switch u.State {
 	case UFOFlying:
-		if s.Tick%SaucerStepTicks != bombPhase(Squiggly)%SaucerStepTicks {
+		if s.Tick%uint64(s.tune.SaucerStepTicks) != bombPhase(Squiggly)%uint64(s.tune.SaucerStepTicks) {
 			return
 		}
 		u.X += u.DX
@@ -34,9 +34,9 @@ func (s *State) stepUFO() {
 
 func (s *State) launchUFO() {
 	if s.saucerFromLeft {
-		s.UFO = UFO{State: UFOFlying, X: SaucerLeftStartX, DX: SaucerSpeed}
+		s.UFO = UFO{State: UFOFlying, X: SaucerLeftStartX, DX: s.tune.SaucerSpeed}
 	} else {
-		s.UFO = UFO{State: UFOFlying, X: SaucerRightStart, DX: -SaucerSpeed}
+		s.UFO = UFO{State: UFOFlying, X: SaucerRightStart, DX: -s.tune.SaucerSpeed}
 	}
 	s.emit(EvUFOLaunched, 0)
 }

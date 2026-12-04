@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	xterm "golang.org/x/term"
+
 	"github.com/torbjornhedqvist/space-invaders-terminal/internal/app"
 	"github.com/torbjornhedqvist/space-invaders-terminal/internal/audio"
 	"github.com/torbjornhedqvist/space-invaders-terminal/internal/gfx"
@@ -46,6 +48,7 @@ func run() (code int) {
 		volume  = flag.Int("volume", 50, "sound volume, 0-100")
 		soundT  = flag.Bool("sound-test", false, "play every sound effect once and exit")
 		showVer = flag.Bool("version", false, "print version and exit")
+		cfgPath = flag.String("config", "", "YAML file with the game speeds (default ~/.config/space-invaders/config.yaml)")
 	)
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: space-invaders [options]\n\nA terminal clone of Space Invaders. Needs a terminal of at least %dx%d.\n\nOptions:\n", gfx.MinCols, gfx.MinRows)
@@ -68,6 +71,12 @@ func run() (code int) {
 	if fi, err := os.Stdout.Stat(); err != nil || fi.Mode()&os.ModeCharDevice == 0 {
 		fmt.Fprintln(os.Stderr, "space-invaders: standard output is not a terminal")
 		return 1
+	}
+
+	tuning, err := loadTuning(*cfgPath, os.Stdin, os.Stderr, xterm.IsTerminal(int(os.Stdin.Fd())))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "space-invaders:", err)
+		return 2
 	}
 
 	scr, keys, rawKeys, err := term.NewScreen()
@@ -111,6 +120,7 @@ func run() (code int) {
 		KeysExact:     keys.Supported,
 		Sound:         sound,
 		SoundHint:     soundHint,
+		Tuning:        tuning,
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP, syscall.SIGINT)
 	defer stop()

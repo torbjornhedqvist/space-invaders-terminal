@@ -1,0 +1,99 @@
+# Speeds for space-invaders.
+#
+# Every key in this file is optional. A key that is missing, or a missing
+# file, means the built-in value shown here, which is the original game.
+# The values shown are the defaults, so this file as it stands changes nothing.
+#
+# To use it, copy it to ~/.config/space-invaders/config.yaml (or to
+# $XDG_CONFIG_HOME/space-invaders/config.yaml), or start the game with
+#   space-invaders --config /path/to/config.yaml
+# and change the numbers you like. The file is read once when the game
+# starts, so restart the game after editing it.
+#
+# If something in the file is wrong (a typo in a key name, a value outside its
+# range, text instead of a number) the game tells you before it starts, waits
+# for Enter, and plays with the built-in value for that one setting. All
+# values are whole numbers.
+#
+# Units: the playfield is 224 pixels wide and 256 pixels high, and the game
+# runs 60 ticks per second. "Per tick" below means 60 times per second.
+#
+# The high score is shared between all settings, so scores from a changed
+# game are not comparable with scores from the original game.
+
+# The laser cannon.
+player:
+  # How far the cannon moves per tick while a move key is held, in pixels.
+  # Default 1 (60 pixels per second), allowed 1-4.
+  # Higher = a faster cannon, easier to dodge but harder to aim exactly.
+  speed: 1
+
+# The cannon's missile. Only one missile can be in the air at a time.
+player_shot:
+  # How far the missile travels per tick, in pixels.
+  # Default 4 (240 pixels per second), allowed 1-6.
+  # Higher = a faster missile; it also lands sooner, so you can fire again
+  # sooner. Lower = a slower missile and a slower rate of fire.
+  # Above 4 the missile moves further per tick than the thinnest parts of
+  # some targets are deep (the edges of the mystery ship, for example), so it
+  # can occasionally slip past them.
+  speed: 4
+
+# The invaders' bombs. A bomb moves "speed" pixels every "step_ticks" ticks,
+# so with the defaults it falls 4 pixels every 4 ticks, 60 pixels per second.
+bombs:
+  # How far a bomb falls in one step, in pixels.
+  # Default 4, allowed 1-6.
+  # Higher = faster bombs, harder to dodge. Lower = slower bombs.
+  # Above 4 a bomb can occasionally slip past the thin tip of your cannon.
+  speed: 4
+
+  # How far a bomb falls in one step once fewer than 9 invaders are left, in
+  # pixels. In the original game the bombs speed up near the end of a wave.
+  # Default 5, allowed 1-6.
+  # Higher = faster bombs at the end of a wave. Set it equal to "speed" to
+  # switch the speed-up off.
+  speed_fast: 5
+
+  # Ticks between two steps of one bomb. Higher = slower bombs.
+  # Default 4, allowed 3-12.
+  # It cannot be lower than 3 because the three kinds of bomb take turns, one
+  # per tick. Raise it (for example to 6) for a much easier game.
+  step_ticks: 4
+
+# The rack of invaders. The rack moves after every complete sweep, and the
+# sweep gets faster as invaders are destroyed. That tempo is part of the
+# original game's rules and cannot be set here; these values set how far the
+# rack moves.
+invaders:
+  # How far the whole rack moves sideways per sweep, in pixels.
+  # Default 2, allowed 1-4.
+  # Higher = a faster rack and a harder game. Lower = a slower rack.
+  step_pixels: 2
+
+  # How far the rack moves per sweep, in pixels, when only one invader is
+  # left and it is moving to the right (the original game speeds up the last
+  # invader).
+  # Default 3, allowed 1-6.
+  # Higher = a faster last invader, harder to hit.
+  last_step_pixels: 3
+
+  # How far the rack drops each time it reaches the edge of the screen, in
+  # pixels.
+  # Default 8, allowed 1-16.
+  # Higher = the invaders land sooner and the game is shorter and harder.
+  # Lower = more time to shoot them before they reach the cannon.
+  drop_pixels: 8
+
+# The mystery ship that crosses the top of the screen. It moves "speed"
+# pixels every "step_ticks" ticks, so with the defaults 2 pixels every
+# 3 ticks, 40 pixels per second.
+saucer:
+  # How far the mystery ship moves per step, in pixels.
+  # Default 2, allowed 1-4.
+  # Higher = a faster ship that is harder to hit.
+  speed: 2
+
+  # Ticks between two steps of the mystery ship. Higher = a slower ship.
+  # Default 3, allowed 1-12.
+  step_ticks: 3

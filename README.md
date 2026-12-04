@@ -37,7 +37,9 @@ tar -xzf "space-invaders-$version-linux-$arch.tar.gz"
 The archive also contains `space-invaders-smooth`, a launcher for smoother
 movement in terminals that show `input: timed` (see
 [Smooth movement](#smooth-movement-exact-and-timed-input)):
-`./space-invaders-$version-linux-$arch/space-invaders-smooth`.
+`./space-invaders-$version-linux-$arch/space-invaders-smooth`. It also
+contains `config.example.yaml`, a documented file for changing the game speeds
+(see [Configuration](#configuration)).
 
 **With Go** (1.24 or newer):
 
@@ -184,6 +186,44 @@ To restore it:
 2. From Windows (PowerShell or cmd): `wsl --shutdown`, then reopen the terminal.
 3. If it keeps happening, `wsl --update` installs a newer WSLg.
 
+## Configuration
+
+The speeds of the cannon, its missile, the bombs, the invaders and the mystery
+ship can be changed with an optional YAML file. Without the file the game is
+the original one.
+
+```bash
+mkdir -p ~/.config/space-invaders
+cp config.example.yaml ~/.config/space-invaders/config.yaml   # then edit it
+```
+
+`config.example.yaml` (in the repository and in the release archives) lists
+every setting with its default, its allowed range and a description of what a
+higher or lower value does; as shipped it changes nothing. Example, for slower
+bombs and a faster cannon:
+
+```yaml
+bombs:
+  step_ticks: 6
+player:
+  speed: 2
+```
+
+- The file is `$XDG_CONFIG_HOME/space-invaders/config.yaml` (default
+  `~/.config/space-invaders/config.yaml`), or the one given with
+  `--config FILE`. It is read once at start-up, so restart the game after
+  editing it.
+- Every key is optional. A missing file, or a missing key, means the original
+  value. Values are whole numbers; the game runs 60 ticks per second on a
+  224x256 pixel playfield.
+- Mistakes do not stop the game. A misspelt key, a value outside its range or
+  text instead of a number is reported before the game starts, the game waits
+  for Enter, and that one setting keeps its original value. A file that is not
+  valid YAML is ignored as a whole. If `--config` names a file that does not
+  exist, the game exits with status 2.
+- The high score is shared between all settings, so scores from a changed game
+  are not comparable with scores from the original game.
+
 ## Options
 
 ```
@@ -191,6 +231,7 @@ To restore it:
 --no-color   monochrome (NO_COLOR is honoured too)
 --mute       disable all sound, including the terminal bell
 --volume N   sound volume 0-100 (default 50)
+--config F   read the game speeds from the YAML file F (see Configuration)
 --sound-test play every sound effect once and exit
 --version
 ```
@@ -205,7 +246,8 @@ go test -race -cover ./...
 ```
 
 `internal/game` holds the deterministic rules and does not import any terminal
-or graphics package; see `docs/arcade-notes.md` for the arcade constants it uses
+or graphics package; `internal/config` reads and checks the speed file (the only
+package that imports the YAML library); see `docs/arcade-notes.md` for the arcade constants it uses
 and where they come from.
 
 **Releasing:** push a tag such as `v0.2.0`

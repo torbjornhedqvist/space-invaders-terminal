@@ -542,3 +542,55 @@ func TestHUDFollowsPlayfieldInEveryTier(t *testing.T) {
 		}
 	}
 }
+
+// shotSpeedOf fires a shot in a copy-free way and returns how far it moves in
+// one tick. It changes the state, so call it on a game that is thrown away.
+func shotSpeedOf(s *game.State) int {
+	s.Step(game.Input{Fire: true})
+	y0 := s.Shot.Y
+	s.Step(game.Input{})
+	return y0 - s.Shot.Y
+}
+
+func TestZeroTuningMeansOriginalSpeeds(t *testing.T) {
+	// Arrange
+	a, _, _ := newApp(t, 120, 50, Config{Mute: true})
+
+	// Act / Assert
+	if got := shotSpeedOf(a.State()); got != game.ShotSpeed {
+		t.Errorf("shot speed %d, want the original %d", got, game.ShotSpeed)
+	}
+}
+
+func TestTuningReachesEveryGame(t *testing.T) {
+	// Arrange
+	tune := game.DefaultTuning()
+	tune.ShotSpeed = 6
+	path := filepath.Join(t.TempDir(), "hs")
+	a, _, c := newApp(t, 120, 50, Config{Mute: true, HighScorePath: path, Tuning: tune})
+
+	// Act / Assert: the game made at start-up (title screen)
+	if got := shotSpeedOf(a.State()); got != 6 {
+		t.Errorf("title game: shot speed %d, want 6", got)
+	}
+	// The game started with the space bar.
+	key(a, ' ')
+	if got := shotSpeedOf(a.State()); got != 6 {
+		t.Errorf("first game: shot speed %d, want 6", got)
+	}
+	// A second game after game over (the restart path).
+	a.State().Lives = 0
+	a.State().Phase = game.PhaseDying
+	a.State().Player.DeathTimer = 1
+	play(a, c, 3)
+	if a.Mode() != ModeGameOver {
+		t.Fatalf("mode=%v, want game over", a.Mode())
+	}
+	key(a, ' ')
+	if a.Mode() != ModePlaying {
+		t.Fatalf("mode=%v, want playing", a.Mode())
+	}
+	if got := shotSpeedOf(a.State()); got != 6 {
+		t.Errorf("second game: shot speed %d, want 6", got)
+	}
+}

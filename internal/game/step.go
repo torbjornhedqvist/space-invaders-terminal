@@ -106,11 +106,11 @@ func (s *State) PlayerBlowupFrame() int {
 }
 
 func (s *State) movePlayer(in Input) {
-	if in.Left && !in.Right && s.Player.X > PlayerMinX {
-		s.Player.X--
+	if in.Left && !in.Right {
+		s.Player.X = max(s.Player.X-s.tune.PlayerSpeed, PlayerMinX)
 	}
-	if in.Right && !in.Left && s.Player.X < PlayerMaxX {
-		s.Player.X++
+	if in.Right && !in.Left {
+		s.Player.X = min(s.Player.X+s.tune.PlayerSpeed, PlayerMaxX)
 	}
 }
 
@@ -148,7 +148,7 @@ func (s *State) stepShot() {
 		}
 		return
 	}
-	sh.Y -= ShotSpeed
+	sh.Y -= s.tune.ShotSpeed
 	if sh.Y <= ShotCeilingY {
 		s.burstShot()
 		return

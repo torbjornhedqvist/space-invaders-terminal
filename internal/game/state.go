@@ -172,6 +172,7 @@ type State struct {
 	Explode  []Explosion
 	PhaseTmr int
 
+	tune           Tuning // fixed for the whole game
 	saucerTimer    int
 	fleetSteps     int
 	marchTimer     int // ticks until the next fleet march note
@@ -185,9 +186,17 @@ type State struct {
 	events         []Event
 }
 
-// New creates a game at the start of wave 1.
+// New creates a game at the start of wave 1 with the original speeds.
 func New(highScore int) *State {
+	return NewWithTuning(highScore, DefaultTuning())
+}
+
+// NewWithTuning creates a game at the start of wave 1 with the given speeds.
+// The caller must pass valid values (see the config package); zero speeds
+// would freeze objects.
+func NewWithTuning(highScore int, t Tuning) *State {
 	s := &State{
+		tune:        t,
 		Phase:       PhasePlaying,
 		HiScore:     highScore,
 		Lives:       PlayerLives,
@@ -207,7 +216,7 @@ func (s *State) startWave() {
 	*r = Rack{
 		RefX:        RackStartX,
 		RefY:        RackStartY(s.Wave),
-		DX:          StepDX,
+		DX:          s.tune.InvaderStep,
 		Cursor:      -1,
 		Alive:       RackRows * RackCols,
 		MovingRight: true,

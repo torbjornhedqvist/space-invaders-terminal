@@ -7,14 +7,14 @@ func bombPhase(t int) uint64 { return uint64(t) }
 
 func (s *State) bombSpeed() int {
 	if s.Rack.Alive < BombFastBelow {
-		return BombSpeedFast
+		return s.tune.BombSpeedFast
 	}
-	return BombSpeed
+	return s.tune.BombSpeed
 }
 
 func (s *State) stepBombs() {
 	for t := range s.Bombs {
-		if s.Tick%BombStepTicks != bombPhase(t) {
+		if s.Tick%uint64(s.tune.BombStepTicks) != bombPhase(t) {
 			continue
 		}
 		b := &s.Bombs[t]

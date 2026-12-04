@@ -55,16 +55,16 @@ func (s *State) rackBump() {
 	if !s.rackTouches(edge) {
 		return
 	}
-	r.DY = DropPixels
+	r.DY = s.tune.InvaderDrop
 	if r.MovingRight {
 		r.MovingRight = false
-		r.DX = -StepDX
+		r.DX = -s.tune.InvaderStep
 		return
 	}
 	r.MovingRight = true
-	r.DX = StepDX
+	r.DX = s.tune.InvaderStep
 	if r.Alive == 1 {
-		r.DX = LastDX
+		r.DX = s.tune.InvaderLastStep
 	}
 }
 
