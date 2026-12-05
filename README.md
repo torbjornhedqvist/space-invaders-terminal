@@ -193,8 +193,18 @@ ship can be changed with an optional YAML file. Without the file the game is
 the original one.
 
 ```bash
-mkdir -p ~/.config/space-invaders
-cp config.example.yaml ~/.config/space-invaders/config.yaml   # then edit it
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/space-invaders"   # where the game looks, see below
+mkdir -p "$dir"
+cp config.example.yaml "$dir/config.yaml"                # then edit it
+```
+
+With a `go install`ed game there is no example file on disk (`go install`
+installs only Go programs); fetch it instead of the `cp`:
+
+```bash
+version=v0.3.0
+curl -L -o "$dir/config.yaml" \
+  "https://raw.githubusercontent.com/torbjornhedqvist/space-invaders-terminal/$version/config.example.yaml"
 ```
 
 `config.example.yaml` (in the repository and in the release archives) lists
@@ -209,9 +219,10 @@ player:
   speed: 2
 ```
 
-- The file is `$XDG_CONFIG_HOME/space-invaders/config.yaml` (default
-  `~/.config/space-invaders/config.yaml`), or the one given with
-  `--config FILE`. It is read once at start-up, so restart the game after
+- The file is `$XDG_CONFIG_HOME/space-invaders/config.yaml` if that variable
+  is set (some desktops and remote sessions set it; `~/.config` is then not
+  looked at), otherwise `~/.config/space-invaders/config.yaml`, or the one
+  given with `--config FILE`. It is read once at start-up, so restart the game after
   editing it.
 - Every key is optional. A missing file, or a missing key, means the original
   value. Values are whole numbers; the game runs 60 ticks per second on a
